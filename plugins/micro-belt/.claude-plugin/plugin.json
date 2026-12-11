@@ -1,0 +1,16 @@
+{
+  "name": "micro-belt",
+  "version": "0.1.0",
+  "description": "Guard hooks for Claude Code: a completion gate that holds an agent until the project's checks pass, an optional background judge for replies, and prompts before commits, edits of existing tests and project content in global files.",
+  "author": {
+    "name": "Joon An"
+  },
+  "userConfig": {
+    "stop_judge": {
+      "type": "boolean",
+      "title": "Background reply judge",
+      "description": "After every reply, ask a second model whether the reply states its sources, and wake Claude when it does not. Each judged reply makes two model calls that you pay for.",
+      "default": false
+    }
+  }
+}

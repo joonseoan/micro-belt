@@ -1,0 +1,14 @@
+{
+  "name": "micro-belt",
+  "description": "The micro-belt plugin for Claude Code",
+  "owner": {
+    "name": "Joon An"
+  },
+  "plugins": [
+    {
+      "name": "micro-belt",
+      "source": "./plugins/micro-belt",
+      "description": "Guard hooks for Claude Code: a completion gate, an optional background judge for replies, and prompts before commits, edits of existing tests and project content in global files."
+    }
+  ]
+}
