@@ -280,5 +280,37 @@ with tempfile.TemporaryDirectory() as d:
         wanted = (2, sj.JUDGE_RUNS, 1) if on else (0, 0, 0)
         check(f"{name}: {'judged and blocked' if on else 'exit 0 at once, no judge call, no log line'}", (code, made, written) == wanted)
 
+# What the judge is shown of the record: everything up to the final reply, and never less than the current turn.
+def transcript_of(*entries):
+    """Write a session record of (type, content) pairs and return its path."""
+    path = Path(tempfile.mkdtemp()) / "record.jsonl"
+    path.write_text("".join(json.dumps({"type": kind, "timestamp": f"2026-01-01T00:00:{i:02d}Z", "message": {"content": content}}) + "\n"
+                            for i, (kind, content) in enumerate(entries)), encoding="utf-8")
+    return str(path)
+
+
+def edit_call(name):
+    return [{"type": "tool_use", "name": "Edit", "input": {"file_path": name}}]
+
+
+def said(text):
+    return ("assistant", [{"type": "text", "text": text}])
+
+
+SAME_START = "Done: the line was added to the end of the file that the request named, "  # longer than 60 characters
+first, second = SAME_START + "a.md.", SAME_START + "b.md."
+turns = [("user", "edit a.md"), ("assistant", edit_call("a.md")), ("user", [{"type": "tool_result", "content": "updated"}]), said(first),
+         ("user", "edit b.md"), ("assistant", edit_call("b.md")), ("user", [{"type": "tool_result", "content": "updated"}])]
+shown = sj.transcript_text(transcript_of(*turns), second)
+check("T1 the final reply is not in the record yet and an earlier reply starts with the same words: nothing of the current turn is cut",
+      shown.count("[tool call Edit]") == 2 and '"b.md"' in shown)
+shown = sj.transcript_text(transcript_of(*turns, said(second), ("user", "a later message")), second)
+check("T2 the final reply is in the record: the text ends with it, and a message that landed after it is cut",
+      shown.endswith(second) and "a later message" not in shown and shown.count("[tool call Edit]") == 2)
+shown = sj.transcript_text(transcript_of(*turns, said(first), ("user", "a later message")), first)
+check("T3 two replies with the same text: the cut is at the last one", shown.count("[tool call Edit]") == 2 and "a later message" not in shown)
+check("T4 the current turn is marked before its first message",
+      "[the current turn starts with the next message]\n\n[2026-01-01T00:00:04Z] USER: edit b.md" in sj.transcript_text(transcript_of(*turns, said(second)), second))
+
 print(f"{sum(results)}/{len(results)} passed")
 sys.exit(0 if all(results) else 1)

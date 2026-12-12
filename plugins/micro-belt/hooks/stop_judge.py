@@ -133,8 +133,11 @@ def transcript_text(path, final_reply=""):
         if text:
             lines.append(f"[{entry.get('timestamp')}] {entry['type'].upper()}: {text}")
     # Messages can land in the transcript after the reply and before this hook reads it; they are not its context.
-    head = final_reply.strip().splitlines()[0][:60] if final_reply.strip() else ""
-    ends = [i for i, line in enumerate(lines) if head and line.split("] ", 1)[-1].startswith(f"ASSISTANT: {head}")]
+    # The transcript is written with a delay and may not hold the final reply yet (hooks reference, transcript_path),
+    # so only an entry with the whole reply text is the reply: its first words alone also match an earlier reply that
+    # began alike, and the cut then removed the current turn.
+    reply = final_reply.strip()
+    ends = [i for i, line in enumerate(lines) if reply and line.split("] ", 1)[-1] == f"ASSISTANT: {reply}"]
     if ends:
         lines = lines[:ends[-1] + 1]
     # "Made in this turn" (criterion 3) needs the turn boundary: the last user message that is not a tool result.
